@@ -1,4 +1,4 @@
-"""Create the route images and the animated GIF for the report."""
+"""Create the map image, the route images and the animated GIF for the report."""
 
 from __future__ import annotations
 
@@ -48,6 +48,26 @@ PUSH_DASHES = (0, (2, 1.5))
 WHITE_OUTLINE = [patheffects.withStroke(linewidth=3, foreground="white")]
 
 
+def draw_map(axes, world: World) -> None:
+    for cell, tile in world.tiles.items():
+        centre_x, centre_y = get_cell_centre(cell, 1)
+        axes.add_patch(
+            Polygon(
+                get_hex_corners((centre_x, centre_y), 0.95),
+                facecolor=get_tile_colour(tile), edgecolor=BORDER_COLOUR,
+            )
+        )
+        axes.text(
+            centre_x, centre_y - 0.5, get_cell_label(world, cell), ha="center", va="center",
+            fontsize=8.5, fontweight="bold", color=TEXT_COLOUR, zorder=5,
+            path_effects=WHITE_OUTLINE,
+        )
+    axes.set_aspect("equal")
+    axes.autoscale_view()
+    axes.invert_yaxis()
+    axes.axis("off")
+
+
 class RoutePlot:
     """One map with a route that can be drawn one move at a time."""
 
@@ -56,7 +76,7 @@ class RoutePlot:
         self.result = result
         self.drawn_count = 0
         self.number_labels = {}
-        self._draw_map(world)
+        draw_map(axes, world)
         axes.set_title(name, fontsize=13, fontweight="bold", color=TEXT_COLOUR, pad=22)
         self.totals_label = axes.text(
             0.5, 1.02, "", transform=axes.transAxes, ha="center", va="bottom", fontsize=10,
@@ -66,25 +86,6 @@ class RoutePlot:
             [], [], "o", markersize=9, color=ROUTE_COLOUR, markeredgecolor="white", zorder=6
         )
         self.draw_until(0)
-
-    def _draw_map(self, world: World) -> None:
-        for cell, tile in world.tiles.items():
-            centre_x, centre_y = get_cell_centre(cell, 1)
-            self.axes.add_patch(
-                Polygon(
-                    get_hex_corners((centre_x, centre_y), 0.95),
-                    facecolor=get_tile_colour(tile), edgecolor=BORDER_COLOUR,
-                )
-            )
-            self.axes.text(
-                centre_x, centre_y - 0.5, get_cell_label(world, cell), ha="center", va="center",
-                fontsize=8.5, fontweight="bold", color=TEXT_COLOUR, zorder=5,
-                path_effects=WHITE_OUTLINE,
-            )
-        self.axes.set_aspect("equal")
-        self.axes.autoscale_view()
-        self.axes.invert_yaxis()
-        self.axes.axis("off")
 
     def draw_until(self, move_count: int) -> None:
         moves = self.result.moves
@@ -122,21 +123,31 @@ class RoutePlot:
         )
 
 
-def add_legend(figure, column_count: int) -> None:
+def add_legend(figure, column_count: int, has_route: bool = True) -> None:
     handles = [
         Patch(facecolor=colour, edgecolor=BORDER_COLOUR, label=text)
         for colour, text in LEGEND_ENTRIES
     ]
-    handles.append(Line2D([], [], color=ROUTE_COLOUR, linewidth=2.2, label="Move (numbered)"))
-    handles.append(
-        Line2D(
-            [], [], color=ROUTE_COLOUR, linewidth=2.2, linestyle=PUSH_DASHES, label="Push by Trap 3"
-        )
-    )
+    if has_route:
+        for line_style, text in (("-", "Move (numbered)"), (PUSH_DASHES, "Push by Trap 3")):
+            handles.append(
+                Line2D(
+                    [], [], color=ROUTE_COLOUR, linewidth=2.2, linestyle=line_style, label=text
+                )
+            )
     figure.legend(
         handles=handles, loc="lower center", ncol=column_count, frameon=False, fontsize=10,
         labelcolor=TEXT_COLOUR,
     )
+
+
+def save_map_image(world: World) -> None:
+    figure, axes = pyplot.subplots(figsize=(7.5, 5.4))
+    figure.subplots_adjust(left=0.02, right=0.98, top=0.98, bottom=0.08)
+    draw_map(axes, world)
+    add_legend(figure, column_count=4, has_route=False)
+    figure.savefig(OUTPUT_FOLDER / "world_map.png", dpi=IMAGE_DPI)
+    pyplot.close(figure)
 
 
 def save_route_images(world: World, routes: dict[str, SearchResult]) -> None:
@@ -177,6 +188,7 @@ def main() -> None:
     OUTPUT_FOLDER.mkdir(exist_ok=True)
     world = load_world()
     routes = find_comparison_routes(world)
+    save_map_image(world)
     save_route_images(world, routes)
     save_comparison(world, routes)
     print(f"Saved the figures to {OUTPUT_FOLDER}")

@@ -6,6 +6,20 @@ The program finds the route that collects all four treasures using the least
 energy. It uses A* search with an admissible heuristic, prints the route move by
 move, and then plays it in an animated window.
 
+## The map
+
+![Hexagonal map of the virtual world, 10 columns by 6 rows, with the entry cell at the top left, four treasures, six traps, four rewards and nine obstacles](output/world_map.png)
+
+| Label | Meaning |
+| --- | --- |
+| Gem | A treasure to collect |
+| T1 | Trap 1: doubles the energy used per step |
+| T2 | Trap 2: doubles the steps needed per cell |
+| T3 | Trap 3: pushes the player two more cells in the same direction |
+| T4 | Trap 4: removes every treasure that has not been collected |
+| R1 | Reward 1: halves the energy used per step |
+| R2 | Reward 2: halves the steps needed per cell |
+
 ## How to run
 
 You need Python 3.9 or later. Nothing else has to be installed.
