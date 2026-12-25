@@ -36,6 +36,15 @@ the program ends when that window is closed.
 
 Cells are written as (column, row), counted from the entry cell at (0, 0).
 
+## How the search works
+
+A* always explores the state with the lowest f = g + h. Here g is the energy
+used so far, and h is an estimate of the energy still needed that is never too
+high. This is why the first complete route it takes from the queue is also the
+cheapest.
+
+![Flowchart of the A* search: take the state with the lowest f, stop if all treasures are collected, otherwise try each legal move and add the useful new states to the queue](output/search_flowchart.png)
+
 ## The animation window
 
 - **Route list:** compares the best route with other goals and algorithms.
